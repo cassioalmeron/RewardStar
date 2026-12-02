@@ -1,92 +1,20 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Level } from '../../Types/Level';
 import { DayOfWeek, WEEK_DAYS } from '../../Types/DayOfWeek';
+import { GameItem, TaskCompletion, isDayComplete } from '../../Types/Game';
+import { RewardType, REWARDS } from '../../Types/Reward';
 import api from '../../services/api';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { StarIcon } from '../../Components/icons';
+import { GameCell } from '../../Components/game/GameCell';
 import ConfirmDialog from '../../Components/ui/ConfirmDialog';
 import './styles.css';
 
-interface GameItem {
-  id: number;
-  description: string;
-  level: Level;
-  monday: boolean;
-  tuesday: boolean;
-  wednesday: boolean;
-  thursday: boolean;
-  friday: boolean;
-}
-
-interface CompletionDays {
-  monday: boolean;
-  tuesday: boolean;
-  wednesday: boolean;
-  thursday: boolean;
-  friday: boolean;
-}
-
-interface TaskCompletion {
-  [key: number]: CompletionDays;
-}
-
-enum RewardType {
-  MMs = 1,
-  Bibs = 2,
-  Caramel = 3
-}
-
-const REWARD_COSTS: Record<RewardType, number> = {
-  [RewardType.MMs]: 2,
-  [RewardType.Bibs]: 4,
-  [RewardType.Caramel]: 6
-};
-
-interface GameCellProps {
-  game: GameItem;
-  day: DayOfWeek;
-  dayLabel: string;
-  index: number;
-  onToggle: (index: number, day: DayOfWeek) => void;
-  isCompleted: boolean;
-  isLoading: boolean;
-}
-
-const GameCell: React.FC<GameCellProps> = ({ game, day, dayLabel, index, onToggle, isCompleted, isLoading }) => {
-  if (game[day] === false) {
-    return <span className="disabled-text">X</span>;
-  }
-
-  if (isLoading) {
-    return <span className="spinner spinner-sm" />;
-  }
-
-  if (isCompleted) {
-    let starColor = '#facc15';
-    switch (game.level) {
-      case Level.Easy:
-        starColor = '#66bb6a';
-        break;
-      case Level.Medium:
-        starColor = '#42a5f5';
-        break;
-      case Level.Hard:
-        starColor = '#ffa726';
-        break;
-    }
-    return <StarIcon color={starColor} size={32} />;
-  }
-
-  return (
-    <button
-      onClick={() => onToggle(index, day)}
-      className="game-button"
-      aria-label={`Mark ${game.description} done on ${dayLabel}`}
-    >
-      <StarIcon size={24} />
-    </button>
-  );
+const REWARD_CLASS: Record<RewardType, string> = {
+  [RewardType.MMs]: 'mms',
+  [RewardType.Bibs]: 'bibs',
+  [RewardType.Caramel]: 'caramel'
 };
 
 const Game: React.FC = () => {
@@ -198,16 +126,6 @@ const Game: React.FC = () => {
       default:
         return '';
     }
-  };
-
-  const isColumnComplete = (day: DayOfWeek): boolean => {
-    return games.every(game => {
-      if (game[day] === false) {
-        return true;
-      }
-      const gameCompletions = completions[game.id];
-      return gameCompletions && gameCompletions[day];
-    });
   };
 
   const isTaskCompleted = (gameId: number, day: DayOfWeek): boolean => {
@@ -327,7 +245,7 @@ const Game: React.FC = () => {
                 <td></td>
                 {WEEK_DAYS.map(({ key }) => (
                   <td key={key}>
-                    {isColumnComplete(key) && <StarIcon color="#facc15" size={32} />}
+                    {isDayComplete(games, completions, key) && <StarIcon color="#facc15" size={32} />}
                   </td>
                 ))}
               </tr>
@@ -348,36 +266,19 @@ const Game: React.FC = () => {
 
           {/* Reward Claim Buttons */}
           <div className="reward-buttons">
-            <button
-              onClick={() => handleClaimReward(RewardType.MMs, 'M&Ms', REWARD_COSTS[RewardType.MMs])}
-              className="reward-button reward-button-mms"
-              disabled={balance < REWARD_COSTS[RewardType.MMs] || loadingRewards.has(RewardType.MMs)}
-            >
-              {loadingRewards.has(RewardType.MMs)
-                ? <span className="spinner" />
-                : <>Claim M&Ms<br /><span className="reward-cost">(2 points)</span></>
-              }
-            </button>
-            <button
-              onClick={() => handleClaimReward(RewardType.Bibs, 'Bibs', REWARD_COSTS[RewardType.Bibs])}
-              className="reward-button reward-button-bibs"
-              disabled={balance < REWARD_COSTS[RewardType.Bibs] || loadingRewards.has(RewardType.Bibs)}
-            >
-              {loadingRewards.has(RewardType.Bibs)
-                ? <span className="spinner" />
-                : <>Claim Bibs<br /><span className="reward-cost">(4 points)</span></>
-              }
-            </button>
-            <button
-              onClick={() => handleClaimReward(RewardType.Caramel, 'Caramel', REWARD_COSTS[RewardType.Caramel])}
-              className="reward-button reward-button-caramel"
-              disabled={balance < REWARD_COSTS[RewardType.Caramel] || loadingRewards.has(RewardType.Caramel)}
-            >
-              {loadingRewards.has(RewardType.Caramel)
-                ? <span className="spinner" />
-                : <>Claim Caramel<br /><span className="reward-cost">(6 points)</span></>
-              }
-            </button>
+            {REWARDS.map(({ type, name, cost }) => (
+              <button
+                key={type}
+                onClick={() => handleClaimReward(type, name, cost)}
+                className={`reward-button reward-button-${REWARD_CLASS[type]}`}
+                disabled={balance < cost || loadingRewards.has(type)}
+              >
+                {loadingRewards.has(type)
+                  ? <span className="spinner" />
+                  : <>Claim {name}<br /><span className="reward-cost">({cost} points)</span></>
+                }
+              </button>
+            ))}
           </div>
         </div>
       </div>

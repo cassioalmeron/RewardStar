@@ -26,7 +26,12 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    // The 401 interceptor has already pointed the hash at the login form (expired session);
+    // redirecting to the Site here would override it before the router sees that change.
+    if (window.location.hash === '#/login') {
+      return null;
+    }
+    return <Navigate to="/site" replace />;
   }
 
   // Role-based access control

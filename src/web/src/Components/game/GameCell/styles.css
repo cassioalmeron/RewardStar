@@ -1,0 +1,29 @@
+.game-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background: var(--glass-bg-light);
+  color: var(--text-muted);
+  border: var(--border-glass-light);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.disabled-text {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 1em;
+}
+
+@media (hover: hover) {
+  .game-button:hover:not(:disabled) {
+    background: var(--glass-bg-medium);
+    color: var(--text-secondary);
+    transform: translateY(-1px);
+  }
+}
+

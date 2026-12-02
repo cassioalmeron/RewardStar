@@ -6,6 +6,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute from './Components/ProtectedRoute';
 import Login from './Pages/Login';
 import Register from './Pages/Register';
+import { Site } from './Pages/Site';
 import Layout from './Components/layout/Layout';
 import Home from './Pages/Home';
 import Activity from './Pages/Activity';
@@ -22,6 +23,7 @@ const App: React.FC = () => {
           {/* Public routes - no Layout */}
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/site" element={<Site />} />
 
           {/* Protected routes - with Layout */}
           <Route

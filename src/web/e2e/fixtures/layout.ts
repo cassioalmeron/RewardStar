@@ -28,6 +28,7 @@ export const PAGES: PageSpec[] = [
   { name: 'users', hash: '/users', admin: true, ready: page => page.locator('.user-table') },
   { name: 'login', hash: '/login', signedIn: false, ready: page => page.locator('.login-container') },
   { name: 'register', hash: '/register', signedIn: false, ready: page => page.locator('.register-container') },
+  { name: 'site', hash: '/site', signedIn: false, ready: page => page.locator('.site') },
 ];
 
 export const pageByName = (name: string): PageSpec => {

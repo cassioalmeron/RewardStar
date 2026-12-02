@@ -23,7 +23,7 @@ const Sidebar: React.FC = () => {
   const handleLogout = () => {
     logout();
     toast.info('Logged out successfully');
-    navigate('/login');
+    navigate('/site');
   };
 
   return (
