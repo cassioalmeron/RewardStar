@@ -17,7 +17,7 @@ services:
       - JWT_KEY=${JWT_KEY}
       - JWT_ISSUER=${JWT_ISSUER}
       - JWT_AUDIENCE=${JWT_AUDIENCE}
-      - JWT_EXPIRE_IN_MINUTES=${JWT_EXPIRE_IN_MINUTES}
+      - JWT_EXPIRE_IN_MINUTES=${JWT_EXPIRE_IN_MINUTES:-60}
       # OpenTelemetry: empty/absent disables the exporter.
       # From a container the dashboard on the host is http://host.docker.internal:18889
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-}
