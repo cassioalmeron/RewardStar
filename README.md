@@ -6,18 +6,19 @@ A full-stack application for managing and tracking rewards activities. Built wit
 
 ```
 RewardStar/
-├── Backend/                 # ASP.NET Core 8.0 API
-│   ├── RewardStar.Api/     # API controllers and configuration
-│   ├── RewardStar.Core/   # Data models and database context
-│   ├── RewardStar.Console/ # Console application
-│   ├── Dockerfile          # Docker build configuration for backend
-│   └── entrypoint.sh       # Container startup script
-├── Frontend/               # React 19 + Vite application
-│   ├── src/               # React components and pages
-│   ├── public/            # Static assets
-│   ├── Dockerfile         # Docker build configuration for frontend
-│   ├── nginx.conf         # Nginx reverse proxy configuration
-│   └── vite.config.ts     # Vite build configuration
+├── src/
+│   ├── server/                  # ASP.NET Core 8.0 API
+│   │   ├── RewardStar.Api/      # API controllers and configuration
+│   │   ├── RewardStar.Core/     # Data models and database context
+│   │   ├── RewardStar.Console/  # Console application
+│   │   ├── Dockerfile           # Docker build configuration for backend
+│   │   └── entrypoint.sh        # Container startup script
+│   └── web/                     # React 19 + Vite application
+│       ├── src/                 # React components and pages
+│       ├── public/              # Static assets
+│       ├── Dockerfile           # Docker build configuration for frontend
+│       ├── nginx.conf           # Nginx reverse proxy configuration
+│       └── vite.config.ts       # Vite build configuration
 ├── docker-compose.yml     # Multi-container orchestration
 ├── .dockerignore          # Files to exclude from Docker build context
 └── README.md              # This file
@@ -52,7 +53,7 @@ RewardStar/
 #### Backend Setup
 
 ```bash
-cd Backend
+cd src/server
 dotnet restore
 dotnet build
 dotnet run --project RewardStar.Api/RewardStar.Api.csproj
@@ -63,12 +64,29 @@ The API will be available at `http://localhost:5000` and Swagger UI at `http://l
 #### Frontend Setup
 
 ```bash
-cd Frontend
+cd src/web
 npm install
 npm run dev
 ```
 
 The frontend will be available at `http://localhost:5173`
+
+#### Observability (optional)
+
+The API is instrumented with OpenTelemetry and exports traces, metrics and logs over OTLP.
+Start the local Aspire Dashboard before running the API:
+
+```powershell
+./scripts/otel-dashboard.ps1            # reuses an existing dashboard, or creates one
+./scripts/otel-dashboard.ps1 -Force     # creates a dedicated container anyway
+./scripts/otel-dashboard.ps1 -Remove    # removes only the container this script created
+```
+
+Dashboard UI: `http://localhost:18888`. The `http`/`https` launch profiles already point
+`OTEL_EXPORTER_OTLP_ENDPOINT` at `http://localhost:18889`. Without that variable the exporter is
+disabled and the API behaves exactly as before, so the dashboard is never a hard dependency.
+
+See [OpenTelemetry Observability](docs/documentation/opentelemetry-observability.md) for details.
 
 ### Docker Deployment
 
@@ -104,12 +122,12 @@ docker-compose down
 #### Database
 
 - **Type**: SQLite
-- **Location**: `./Backend/data/RewardStar.db`
+- **Location**: `./src/server/data/RewardStar.db`
 - **Auto-Migration**: Enabled - migrations run automatically on container startup
 
 #### Volumes
 
-- `./Backend/data:/app/data` - Persistent SQLite database storage
+- `./src/server/data:/app/data` - Persistent SQLite database storage
 
 #### Health Checks
 
@@ -121,7 +139,7 @@ The backend service includes health checks that verify API availability every 30
 
 ```bash
 # Run in development mode
-dotnet run --project Backend/RewardStar.Api/RewardStar.Api.csproj
+dotnet run --project src/server/RewardStar.Api/RewardStar.Api.csproj
 
 # Build release version
 dotnet build -c Release
@@ -130,7 +148,7 @@ dotnet build -c Release
 dotnet test
 
 # Run migrations
-dotnet ef database update --project Backend/RewardStar.Core/
+dotnet ef database update --project src/server/RewardStar.Core/
 ```
 
 #### Frontend
@@ -200,15 +218,15 @@ The backend API is documented using Swagger/OpenAPI. When running locally or in 
 
 The application uses Entity Framework Core 8.0 with SQLite:
 
-1. **Database Context**: `RewardStarDbContext` in `Backend/RewardStar.Core/RewardStarDbContext.cs`
-2. **Configuration**: Entity configurations in `Backend/RewardStar.Core/` with `IEntityTypeConfiguration`
-3. **Migrations**: Stored in `Backend/RewardStar.Core/Migrations/`
+1. **Database Context**: `RewardStarDbContext` in `src/server/RewardStar.Core/RewardStarDbContext.cs`
+2. **Configuration**: Entity configurations in `src/server/RewardStar.Core/` with `IEntityTypeConfiguration`
+3. **Migrations**: Stored in `src/server/RewardStar.Core/Migrations/`
 
 ### Running Migrations
 
 **Locally:**
 ```bash
-cd Backend/RewardStar.Core
+cd src/server/RewardStar.Core
 dotnet ef database update
 ```
 
@@ -248,7 +266,7 @@ docker-compose restart backend
 
 #### API calls failing
 - Verify backend is running: `curl http://localhost:5000/health`
-- Check Nginx proxy configuration in `Frontend/nginx.conf`
+- Check Nginx proxy configuration in `src/web/nginx.conf`
 
 ### Backend Issues
 

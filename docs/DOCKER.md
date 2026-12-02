@@ -19,10 +19,10 @@ This document explains how to build and run the RewardStar application using Doc
 
 ```
 RewardStar/
-├── Backend/
+├── src/server/
 │   ├── Dockerfile          # ASP.NET Core 8.0 API container
 │   └── .dockerignore       # Files to exclude from Docker build
-├── Frontend/
+├── src/web/
 │   ├── Dockerfile          # Node.js + Nginx container
 │   ├── nginx.conf          # Nginx reverse proxy configuration
 │   └── .dockerignore       # Files to exclude from Docker build
@@ -152,13 +152,13 @@ The SQLite database is stored in a volume mounted to `/app/data`:
 
 ```yaml
 volumes:
-  - ./Backend/data:/app/data
+  - ./src/server/data:/app/data
 ```
 
 Data persists even after containers are stopped. To reset the database:
 
 ```bash
-rm -rf Backend/data
+rm -rf src/server/data
 docker-compose up -d
 ```
 
@@ -328,8 +328,8 @@ docker-compose up -d
 Ensure the data directory exists and has correct permissions:
 
 ```bash
-mkdir -p Backend/data
-chmod 755 Backend/data
+mkdir -p src/server/data
+chmod 755 src/server/data
 docker-compose restart backend
 ```
 

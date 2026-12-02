@@ -6,6 +6,8 @@ using System.Text;
 using RewardStar.Api.Services;
 using RewardStar.Api.Extensions;
 
+DotNetEnv.Env.TraversePath().Load();
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddApiTelemetry();
@@ -28,9 +30,12 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddDbContext<RewardStarDbContext>();
 
 // JWT Configuration
-var jwtSecretKey = builder.Configuration["Jwt:SecretKey"] ?? throw new InvalidOperationException("JWT SecretKey not configured");
-var jwtIssuer = builder.Configuration["Jwt:Issuer"];
-var jwtAudience = builder.Configuration["Jwt:Audience"];
+var jwtSettings = JwtSettingsFactory.CreateFromEnvironment();
+
+if (string.IsNullOrEmpty(jwtSettings.Key))
+    throw new InvalidOperationException("JWT_KEY not configured");
+
+builder.Services.AddSingleton(jwtSettings);
 
 builder.Services.AddAuthentication(options =>
 {
@@ -45,9 +50,9 @@ builder.Services.AddAuthentication(options =>
         ValidateAudience = true,
         ValidateLifetime = true,
         ValidateIssuerSigningKey = true,
-        ValidIssuer = jwtIssuer,
-        ValidAudience = jwtAudience,
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecretKey)),
+        ValidIssuer = jwtSettings.Issuer,
+        ValidAudience = jwtSettings.Audience,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.Key)),
         ClockSkew = TimeSpan.Zero
     };
 });

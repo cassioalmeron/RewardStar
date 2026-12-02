@@ -58,8 +58,8 @@ docker-compose exec frontend sh
 
 ### View Database
 ```bash
-# SQLite database is stored at Backend/data/
-ls -la Backend/data/
+# SQLite database is stored at src/server/data/
+ls -la src/server/data/
 ```
 
 ## Troubleshooting
@@ -79,7 +79,7 @@ docker-compose logs backend
 ```
 
 ### Frontend Can't Connect to Backend
-The frontend proxy is configured in `Frontend/nginx.conf` to connect to `http://backend:5000`. This only works within the Docker network.
+The frontend proxy is configured in `src/web/nginx.conf` to connect to `http://backend:5000`. This only works within the Docker network.
 
 ## Image Sizes
 
@@ -88,11 +88,11 @@ The frontend proxy is configured in `Frontend/nginx.conf` to connect to `http://
 
 ## Files Created
 
-- `Backend/Dockerfile` - Multi-stage build for .NET API
-- `Frontend/Dockerfile` - Multi-stage build for React + Nginx
-- `Frontend/nginx.conf` - Nginx configuration with API proxy
+- `src/server/Dockerfile` - Multi-stage build for .NET API
+- `src/web/Dockerfile` - Multi-stage build for React + Nginx
+- `src/web/nginx.conf` - Nginx configuration with API proxy
 - `docker-compose.yml` - Container orchestration
-- `Backend/.dockerignore` - Exclude unnecessary files
-- `Frontend/.dockerignore` - Exclude unnecessary files
+- `src/server/.dockerignore` - Exclude unnecessary files
+- `src/web/.dockerignore` - Exclude unnecessary files
 - `DOCKER.md` - Detailed documentation
 - `DOCKER_QUICKSTART.md` - This file
