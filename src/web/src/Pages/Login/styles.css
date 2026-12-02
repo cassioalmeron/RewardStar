@@ -3,6 +3,7 @@
   justify-content: center;
   align-items: center;
   min-height: 100vh;
+  min-height: 100dvh;
   padding: 20px;
 }
 
@@ -199,4 +200,23 @@
 .loading-spinner {
   font-size: 18px;
   color: var(--color-primary);
+}
+
+@media (max-width: 640px) {
+  .login-container {
+    padding: 28px 20px;
+  }
+
+  .form-group input {
+    font-size: 16px;
+  }
+
+  .btn-primary {
+    min-height: 40px;
+  }
+
+  .toggle-password {
+    min-width: 40px;
+    min-height: 40px;
+  }
 }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Level } from '../../Types/Level';
+import { DayOfWeek, WEEK_DAYS } from '../../Types/DayOfWeek';
 import api from '../../services/api';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -30,8 +31,6 @@ interface TaskCompletion {
   [key: number]: CompletionDays;
 }
 
-type DayOfWeek = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday';
-
 enum RewardType {
   MMs = 1,
   Bibs = 2,
@@ -47,13 +46,14 @@ const REWARD_COSTS: Record<RewardType, number> = {
 interface GameCellProps {
   game: GameItem;
   day: DayOfWeek;
+  dayLabel: string;
   index: number;
   onToggle: (index: number, day: DayOfWeek) => void;
   isCompleted: boolean;
   isLoading: boolean;
 }
 
-const GameCell: React.FC<GameCellProps> = ({ game, day, index, onToggle, isCompleted, isLoading }) => {
+const GameCell: React.FC<GameCellProps> = ({ game, day, dayLabel, index, onToggle, isCompleted, isLoading }) => {
   if (game[day] === false) {
     return <span className="disabled-text">X</span>;
   }
@@ -82,8 +82,9 @@ const GameCell: React.FC<GameCellProps> = ({ game, day, index, onToggle, isCompl
     <button
       onClick={() => onToggle(index, day)}
       className="game-button"
+      aria-label={`Mark ${game.description} done on ${dayLabel}`}
     >
-      Click
+      <StarIcon size={24} />
     </button>
   );
 };
@@ -288,95 +289,51 @@ const Game: React.FC = () => {
         {error && (
           <div className="error">{error}</div>
         )}
-        <table className="game-table">
-          <thead>
-            <tr>
-              <th>Description</th>
-              <th>Monday</th>
-              <th>Tuesday</th>
-              <th>Wednesday</th>
-              <th>Thursday</th>
-              <th>Friday</th>
-            </tr>
-          </thead>
-          <tbody>
-            {games.map((game, index) => (
-              <tr key={game.id} className="game-row">
-                <td className={`game-select ${getDifficultyClass(game.level)}`}>
-                  {game.description}
-                </td>
-                <td>
-                  <GameCell
-                    game={game}
-                    day="monday"
-                    index={index}
-                    onToggle={handleDayToggle}
-                    isCompleted={isTaskCompleted(game.id, 'monday')}
-                    isLoading={loadingCells.has(`${game.id}-monday`)}
-                  />
-                </td>
-                <td>
-                  <GameCell
-                    game={game}
-                    day="tuesday"
-                    index={index}
-                    onToggle={handleDayToggle}
-                    isCompleted={isTaskCompleted(game.id, 'tuesday')}
-                    isLoading={loadingCells.has(`${game.id}-tuesday`)}
-                  />
-                </td>
-                <td>
-                  <GameCell
-                    game={game}
-                    day="wednesday"
-                    index={index}
-                    onToggle={handleDayToggle}
-                    isCompleted={isTaskCompleted(game.id, 'wednesday')}
-                    isLoading={loadingCells.has(`${game.id}-wednesday`)}
-                  />
-                </td>
-                <td>
-                  <GameCell
-                    game={game}
-                    day="thursday"
-                    index={index}
-                    onToggle={handleDayToggle}
-                    isCompleted={isTaskCompleted(game.id, 'thursday')}
-                    isLoading={loadingCells.has(`${game.id}-thursday`)}
-                  />
-                </td>
-                <td>
-                  <GameCell
-                    game={game}
-                    day="friday"
-                    index={index}
-                    onToggle={handleDayToggle}
-                    isCompleted={isTaskCompleted(game.id, 'friday')}
-                    isLoading={loadingCells.has(`${game.id}-friday`)}
-                  />
-                </td>
+        <div className="game-table-scroll">
+          <table className="game-table">
+            <thead>
+              <tr>
+                <th>Description</th>
+                {WEEK_DAYS.map(({ key, label, shortLabel }) => (
+                  <th key={key}>
+                    <span className="day-label-full">{label}</span>
+                    <span className="day-label-short">{shortLabel}</span>
+                  </th>
+                ))}
               </tr>
-            ))}
-            <tr className="footer-row">
-              <td></td>
-              <td>
-                {isColumnComplete('monday') && <StarIcon color="#facc15" size={32} />}
-              </td>
-              <td>
-                {isColumnComplete('tuesday') && <StarIcon color="#facc15" size={32} />}
-              </td>
-              <td>
-                {isColumnComplete('wednesday') && <StarIcon color="#facc15" size={32} />}
-              </td>
-              <td>
-                {isColumnComplete('thursday') && <StarIcon color="#facc15" size={32} />}
-              </td>
-              <td>
-                {isColumnComplete('friday') && <StarIcon color="#facc15" size={32} />}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {games.map((game, index) => (
+                <tr key={game.id} className="game-row">
+                  <td className={`game-select ${getDifficultyClass(game.level)}`}>
+                    {game.description}
+                  </td>
+                  {WEEK_DAYS.map(({ key, label }) => (
+                    <td key={key}>
+                      <GameCell
+                        game={game}
+                        day={key}
+                        dayLabel={label}
+                        index={index}
+                        onToggle={handleDayToggle}
+                        isCompleted={isTaskCompleted(game.id, key)}
+                        isLoading={loadingCells.has(`${game.id}-${key}`)}
+                      />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+              <tr className="footer-row">
+                <td></td>
+                {WEEK_DAYS.map(({ key }) => (
+                  <td key={key}>
+                    {isColumnComplete(key) && <StarIcon color="#facc15" size={32} />}
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
         {/* Rewards Section */}
         <div className="rewards-section">

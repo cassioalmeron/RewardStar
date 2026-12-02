@@ -58,13 +58,15 @@
   transition: var(--transition-fast);
 }
 
-.btn-retry:hover {
-  background: rgba(56, 189, 248, 0.2);
-  border-color: rgba(56, 189, 248, 0.5);
-  box-shadow:
-    0 0 0 2px rgba(56, 189, 248, 0.2),
-    0 4px 16px rgba(56, 189, 248, 0.15);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .btn-retry:hover {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: rgba(56, 189, 248, 0.5);
+    box-shadow:
+      0 0 0 2px rgba(56, 189, 248, 0.2),
+      0 4px 16px rgba(56, 189, 248, 0.15);
+    transform: translateY(-1px);
+  }
 }
 
 .user-management-empty {
@@ -83,4 +85,11 @@
 .user-management-empty p {
   color: var(--text-muted);
   font-size: 1rem;
+}
+
+@media (max-width: 640px) {
+  .user-management-container {
+    padding-left: var(--page-gutter);
+    padding-right: var(--page-gutter);
+  }
 }

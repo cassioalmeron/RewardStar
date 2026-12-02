@@ -23,3 +23,10 @@
   color: var(--text-secondary);
   font-size: 1.1rem;
 }
+
+@media (max-width: 640px) {
+  .home {
+    padding-left: var(--page-gutter);
+    padding-right: var(--page-gutter);
+  }
+}

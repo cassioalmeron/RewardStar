@@ -2,24 +2,20 @@ import React, { useState, useEffect } from 'react';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import api from '../../services/api';
 import { Level } from '../../Types/Level';
+import { DayOfWeek, WEEK_DAYS } from '../../Types/DayOfWeek';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import GlassSelect from '../../Components/ui/GlassSelect';
 import ConfirmDialog from '../../Components/ui/ConfirmDialog';
 import './styles.css';
 
-interface ActivityItem {
+type ActivityItem = {
   id: number;
   description: string;
   level: Level;
-  monday: boolean;
-  tuesday: boolean;
-  wednesday: boolean;
-  thursday: boolean;
-  friday: boolean;
   active: boolean;
   position: number;
-}
+} & Record<DayOfWeek, boolean>;
 
 const Activity: React.FC = () => {
   const [activities, setActivities] = useState<ActivityItem[]>([]);
@@ -188,11 +184,9 @@ const Activity: React.FC = () => {
                 <th>Position</th>
                 <th>Description</th>
                 <th>Level</th>
-                <th>Monday</th>
-                <th>Tuesday</th>
-                <th>Wednesday</th>
-                <th>Thursday</th>
-                <th>Friday</th>
+                {WEEK_DAYS.map(({ key, shortLabel }) => (
+                  <th key={key}>{shortLabel}</th>
+                ))}
                 <th>Active</th>
                 <th>Actions</th>
               </tr>
@@ -236,53 +230,29 @@ const Activity: React.FC = () => {
                               <option value={Level.Hard}>{getLevelName(Level.Hard)}</option>
                             </GlassSelect>
                           </td>
-                          <td>
-                            <input
-                              type="checkbox"
-                              checked={activity.monday}
-                              onChange={(e) => handleInputChange(index, 'monday', e.target.checked)}
-                              className="activity-checkbox"
-                            />
-                          </td>
-                          <td>
-                            <input
-                              type="checkbox"
-                              checked={activity.tuesday}
-                              onChange={(e) => handleInputChange(index, 'tuesday', e.target.checked)}
-                              className="activity-checkbox"
-                            />
-                          </td>
-                          <td>
-                            <input
-                              type="checkbox"
-                              checked={activity.wednesday}
-                              onChange={(e) => handleInputChange(index, 'wednesday', e.target.checked)}
-                              className="activity-checkbox"
-                            />
-                          </td>
-                          <td>
-                            <input
-                              type="checkbox"
-                              checked={activity.thursday}
-                              onChange={(e) => handleInputChange(index, 'thursday', e.target.checked)}
-                              className="activity-checkbox"
-                            />
-                          </td>
-                          <td>
-                            <input
-                              type="checkbox"
-                              checked={activity.friday}
-                              onChange={(e) => handleInputChange(index, 'friday', e.target.checked)}
-                              className="activity-checkbox"
-                            />
-                          </td>
-                          <td>
-                            <input
-                              type="checkbox"
-                              checked={activity.active}
-                              onChange={(e) => handleInputChange(index, 'active', e.target.checked)}
-                              className="activity-checkbox"
-                            />
+                          {WEEK_DAYS.map(({ key, label, shortLabel }) => (
+                            <td key={key} data-label={shortLabel}>
+                              <label className="activity-check">
+                                <input
+                                  type="checkbox"
+                                  checked={activity[key]}
+                                  onChange={(e) => handleInputChange(index, key, e.target.checked)}
+                                  className="activity-checkbox"
+                                  aria-label={label}
+                                />
+                              </label>
+                            </td>
+                          ))}
+                          <td data-label="Active">
+                            <label className="activity-check">
+                              <input
+                                type="checkbox"
+                                checked={activity.active}
+                                onChange={(e) => handleInputChange(index, 'active', e.target.checked)}
+                                className="activity-checkbox"
+                                aria-label="Active"
+                              />
+                            </label>
                           </td>
                           <td>
                             <button

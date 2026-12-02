@@ -17,8 +17,8 @@
   border: var(--border-glass-medium);
   border-radius: var(--radius-xl);
   padding: 28px 32px;
-  min-width: 320px;
-  max-width: 440px;
+  width: min(440px, calc(100vw - 32px));
+  box-sizing: border-box;
   box-shadow: var(--shadow-glass-modal);
   will-change: transform;
 }
@@ -36,4 +36,17 @@
   display: flex;
   justify-content: center;
   gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .confirm-panel {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .confirm-actions .confirm-btn-cancel,
+  .confirm-actions .confirm-btn-danger {
+    min-height: 40px;
+    min-width: 40px;
+  }
 }

@@ -211,3 +211,26 @@
   opacity: 0.35;
   cursor: not-allowed;
 }
+
+@media (max-width: 640px) {
+  .modal-content {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .modal-close {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .modal-form input[type="text"],
+  .modal-form input[type="email"],
+  .modal-form input[type="password"] {
+    font-size: 16px;
+  }
+
+  .btn-cancel,
+  .btn-save {
+    min-height: 40px;
+  }
+}

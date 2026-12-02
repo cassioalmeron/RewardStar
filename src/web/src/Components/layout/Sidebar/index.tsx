@@ -59,7 +59,7 @@ const Sidebar: React.FC = () => {
         </div>
         <button onClick={handleLogout} className="logout-btn">
           <LogoutIcon className="icon" size={18} />
-          Logout
+          <span className="logout-label">Logout</span>
         </button>
       </div>
     </nav>

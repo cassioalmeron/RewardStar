@@ -2,7 +2,6 @@
   width: 100%;
   padding: 20px;
   box-sizing: border-box;
-  min-height: 100vh;
 }
 
 .game-container h1 {
@@ -28,11 +27,15 @@
   box-sizing: border-box;
 }
 
+.game-table-scroll {
+  overflow-x: auto;
+  margin-top: 20px;
+}
+
 .game-table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  margin-top: 20px;
   background: var(--glass-bg-subtle);
   backdrop-filter: var(--blur-md);
   -webkit-backdrop-filter: var(--blur-md);
@@ -68,8 +71,10 @@
 .game-table tbody tr:last-child td:first-child  { border-bottom-left-radius: var(--radius-lg); }
 .game-table tbody tr:last-child td:last-child   { border-bottom-right-radius: var(--radius-lg); }
 
-.game-table tbody tr:hover td {
-  background: var(--glass-bg-light);
+@media (hover: hover) {
+  .game-table tbody tr:hover td {
+    background: var(--glass-bg-light);
+  }
 }
 
 .game-checkbox {
@@ -174,11 +179,13 @@
   transition: var(--transition-fast);
 }
 
-.add-game-btn:hover:not(:disabled) {
-  background: rgba(74, 222, 128, 0.2);
-  border-color: rgba(74, 222, 128, 0.45);
-  box-shadow: var(--shadow-glow-success);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .add-game-btn:hover:not(:disabled) {
+    background: rgba(74, 222, 128, 0.2);
+    border-color: rgba(74, 222, 128, 0.45);
+    box-shadow: var(--shadow-glow-success);
+    transform: translateY(-1px);
+  }
 }
 
 .delete-game-btn {
@@ -194,11 +201,13 @@
   transition: var(--transition-fast);
 }
 
-.delete-game-btn:hover:not(:disabled) {
-  background: rgba(248, 113, 113, 0.2);
-  border-color: rgba(248, 113, 113, 0.45);
-  box-shadow: var(--shadow-glow-danger);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .delete-game-btn:hover:not(:disabled) {
+    background: rgba(248, 113, 113, 0.2);
+    border-color: rgba(248, 113, 113, 0.45);
+    box-shadow: var(--shadow-glow-danger);
+    transform: translateY(-1px);
+  }
 }
 
 .reset-button {
@@ -214,31 +223,32 @@
   transition: var(--transition-fast);
 }
 
-.reset-button:hover:not(:disabled) {
-  background: rgba(248, 113, 113, 0.2);
-  border-color: rgba(248, 113, 113, 0.45);
-  box-shadow: var(--shadow-glow-danger);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .reset-button:hover:not(:disabled) {
+    background: rgba(248, 113, 113, 0.2);
+    border-color: rgba(248, 113, 113, 0.45);
+    box-shadow: var(--shadow-glow-danger);
+    transform: translateY(-1px);
+  }
 }
 
 .game-button {
-  background: var(--color-success-bg);
-  color: var(--color-success);
-  border: 1px solid rgba(74, 222, 128, 0.25);
-  padding: 5px 14px;
-  border-radius: var(--radius-md);
-  font-size: 13px;
-  font-weight: 600;
-  font-family: var(--font-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background: var(--glass-bg-light);
+  color: var(--text-muted);
+  border: var(--border-glass-light);
+  border-radius: 50%;
   cursor: pointer;
   transition: var(--transition-fast);
 }
 
-.game-button:hover:not(:disabled) {
-  background: rgba(74, 222, 128, 0.2);
-  border-color: rgba(74, 222, 128, 0.45);
-  box-shadow: var(--shadow-glow-success);
-  transform: translateY(-1px);
+.day-label-short {
+  display: none;
 }
 
 .disabled-text {
@@ -330,8 +340,10 @@
   text-align: center;
 }
 
-.reward-button:hover:not(:disabled) {
-  transform: translateY(-2px);
+@media (hover: hover) {
+  .reward-button:hover:not(:disabled) {
+    transform: translateY(-2px);
+  }
 }
 
 .reward-button:disabled {
@@ -345,10 +357,12 @@
   border: 1px solid rgba(74, 222, 128, 0.3);
 }
 
-.reward-button-mms:hover:not(:disabled) {
-  background: rgba(74, 222, 128, 0.25);
-  border-color: rgba(74, 222, 128, 0.5);
-  box-shadow: var(--shadow-glow-success);
+@media (hover: hover) {
+  .reward-button-mms:hover:not(:disabled) {
+    background: rgba(74, 222, 128, 0.25);
+    border-color: rgba(74, 222, 128, 0.5);
+    box-shadow: var(--shadow-glow-success);
+  }
 }
 
 .reward-button-bibs {
@@ -357,10 +371,12 @@
   border: 1px solid rgba(251, 191, 36, 0.3);
 }
 
-.reward-button-bibs:hover:not(:disabled) {
-  background: rgba(251, 191, 36, 0.2);
-  border-color: rgba(251, 191, 36, 0.5);
-  box-shadow: var(--shadow-glow-warning);
+@media (hover: hover) {
+  .reward-button-bibs:hover:not(:disabled) {
+    background: rgba(251, 191, 36, 0.2);
+    border-color: rgba(251, 191, 36, 0.5);
+    box-shadow: var(--shadow-glow-warning);
+  }
 }
 
 .reward-button-caramel {
@@ -369,10 +385,12 @@
   border: 1px solid rgba(251, 146, 60, 0.3);
 }
 
-.reward-button-caramel:hover:not(:disabled) {
-  background: rgba(251, 146, 60, 0.2);
-  border-color: rgba(251, 146, 60, 0.5);
-  box-shadow: 0 0 0 2px rgba(251, 146, 60, 0.3), 0 0 16px rgba(251, 146, 60, 0.2);
+@media (hover: hover) {
+  .reward-button-caramel:hover:not(:disabled) {
+    background: rgba(251, 146, 60, 0.2);
+    border-color: rgba(251, 146, 60, 0.5);
+    box-shadow: 0 0 0 2px rgba(251, 146, 60, 0.3), 0 0 16px rgba(251, 146, 60, 0.2);
+  }
 }
 
 .reward-cost {
@@ -401,4 +419,68 @@
   width: 14px;
   height: 14px;
   border-width: 2px;
+}
+
+@media (hover: hover) {
+  .game-button:hover:not(:disabled) {
+    background: var(--glass-bg-medium);
+    color: var(--text-secondary);
+    transform: translateY(-1px);
+  }
+}
+
+@media (max-width: 640px) {
+  .game-container {
+    padding-left: var(--page-gutter);
+    padding-right: var(--page-gutter);
+  }
+
+  .game-content {
+    padding: 0;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: none;
+    box-shadow: none;
+  }
+
+  .day-label-full {
+    display: none;
+  }
+
+  .day-label-short {
+    display: inline;
+  }
+
+  .game-table th,
+  .game-table td {
+    padding: 2px;
+  }
+
+  .game-table th {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .game-table td.game-select {
+    width: 100%;
+    padding: 8px;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  .button-container {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .reward-buttons {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .reward-button {
+    width: auto;
+    padding: 16px 8px;
+  }
 }

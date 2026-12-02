@@ -3,6 +3,7 @@
   justify-content: center;
   align-items: center;
   min-height: 100vh;
+  min-height: 100dvh;
   padding: 20px;
 }
 
@@ -201,4 +202,23 @@
 .register-footer a:hover {
   color: var(--text-link-hover);
   text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .register-container {
+    padding: 28px 20px;
+  }
+
+  .form-group input {
+    font-size: 16px;
+  }
+
+  .btn-primary {
+    min-height: 40px;
+  }
+
+  .toggle-password {
+    min-width: 40px;
+    min-height: 40px;
+  }
 }

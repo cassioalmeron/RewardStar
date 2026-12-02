@@ -5,5 +5,11 @@
 
 .main-content {
   flex: 1;
-  overflow-x: hidden;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .main-content {
+    padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
+  }
 }

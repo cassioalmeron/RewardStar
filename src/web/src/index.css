@@ -1,4 +1,8 @@
 :root {
+  /* ── Layout ─────────────────────────────────────── */
+  --page-gutter: 12px;
+  --bottom-nav-height: 64px;
+
   /* ── Typography ──────────────────────────────────── */
   --font-primary: 'Inter', system-ui, -apple-system, sans-serif;
 

@@ -4,7 +4,7 @@
   -webkit-backdrop-filter: var(--blur-md);
   border: var(--border-glass-subtle);
   border-radius: var(--radius-lg);
-  overflow: hidden;
+  overflow-x: auto;
   box-shadow: var(--shadow-glass-panel);
 }
 
@@ -43,8 +43,10 @@
 .user-table tbody tr:last-child td:first-child  { border-bottom-left-radius: var(--radius-lg); }
 .user-table tbody tr:last-child td:last-child   { border-bottom-right-radius: var(--radius-lg); }
 
-.user-table tbody tr:hover td {
-  background: var(--glass-bg-light);
+@media (hover: hover) {
+  .user-table tbody tr:hover td {
+    background: var(--glass-bg-light);
+  }
 }
 
 /* Admin badge */
@@ -104,11 +106,13 @@
   border: 1px solid rgba(251, 191, 36, 0.25);
 }
 
-.btn-edit:hover {
-  background: rgba(251, 191, 36, 0.2);
-  border-color: rgba(251, 191, 36, 0.45);
-  box-shadow: var(--shadow-glow-warning);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .btn-edit:hover {
+    background: rgba(251, 191, 36, 0.2);
+    border-color: rgba(251, 191, 36, 0.45);
+    box-shadow: var(--shadow-glow-warning);
+    transform: translateY(-1px);
+  }
 }
 
 .btn-deactivate {
@@ -117,11 +121,13 @@
   border: 1px solid rgba(248, 113, 113, 0.25);
 }
 
-.btn-deactivate:hover {
-  background: rgba(248, 113, 113, 0.2);
-  border-color: rgba(248, 113, 113, 0.45);
-  box-shadow: var(--shadow-glow-danger);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .btn-deactivate:hover {
+    background: rgba(248, 113, 113, 0.2);
+    border-color: rgba(248, 113, 113, 0.45);
+    box-shadow: var(--shadow-glow-danger);
+    transform: translateY(-1px);
+  }
 }
 
 .btn-activate {
@@ -130,9 +136,19 @@
   border: 1px solid rgba(74, 222, 128, 0.25);
 }
 
-.btn-activate:hover {
-  background: rgba(74, 222, 128, 0.2);
-  border-color: rgba(74, 222, 128, 0.45);
-  box-shadow: var(--shadow-glow-success);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .btn-activate:hover {
+    background: rgba(74, 222, 128, 0.2);
+    border-color: rgba(74, 222, 128, 0.45);
+    box-shadow: var(--shadow-glow-success);
+    transform: translateY(-1px);
+  }
+}
+
+@media (max-width: 640px) {
+  .btn-edit,
+  .btn-toggle {
+    min-height: 40px;
+    min-width: 40px;
+  }
 }
