@@ -1,0 +1,91 @@
+.celebration {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  animation: celebration-fade 2.8s ease-out forwards;
+}
+
+@keyframes celebration-fade {
+  0%, 75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.celebration-win {
+  display: flex;
+  filter: drop-shadow(0 0 24px rgba(250, 204, 21, 0.8));
+  animation: celebration-win-pop 2.8s ease-out forwards;
+}
+
+@keyframes celebration-win-pop {
+  0% { transform: scale(0.2) rotate(-25deg); opacity: 0; }
+  25% { transform: scale(1.25) rotate(8deg); opacity: 1; }
+  40%, 100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+.celebration-fireworks {
+  position: absolute;
+  inset: 0;
+}
+
+.celebration-spark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--color-warning);
+  box-shadow: 0 0 10px var(--color-warning);
+  opacity: 0;
+  animation: celebration-spark-fly 1.4s ease-out forwards;
+}
+
+/* Three bursts of eight sparks: sparks 1-8, 9-16 and 17-24. The angle picks the direction inside a burst. */
+.celebration-spark:nth-child(8n + 1) { --spark-angle: 0deg; }
+.celebration-spark:nth-child(8n + 2) { --spark-angle: 45deg; }
+.celebration-spark:nth-child(8n + 3) { --spark-angle: 90deg; }
+.celebration-spark:nth-child(8n + 4) { --spark-angle: 135deg; }
+.celebration-spark:nth-child(8n + 5) { --spark-angle: 180deg; }
+.celebration-spark:nth-child(8n + 6) { --spark-angle: 225deg; }
+.celebration-spark:nth-child(8n + 7) { --spark-angle: 270deg; }
+.celebration-spark:nth-child(8n) { --spark-angle: 315deg; }
+
+.celebration-spark:nth-child(n + 9) {
+  translate: -22vw -16vh;
+  background: var(--color-primary);
+  box-shadow: 0 0 10px var(--color-primary);
+  animation-delay: 0.5s;
+}
+
+.celebration-spark:nth-child(n + 17) {
+  translate: 22vw 14vh;
+  background: var(--color-success);
+  box-shadow: 0 0 10px var(--color-success);
+  animation-delay: 1s;
+}
+
+@keyframes celebration-spark-fly {
+  0% { transform: rotate(var(--spark-angle)) translateX(0) scale(1); opacity: 1; }
+  100% { transform: rotate(var(--spark-angle)) translateX(min(28vw, 240px)) scale(0.2); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .celebration { animation: celebration-fade-only 2.8s linear forwards; }
+  .celebration-win { animation: none; }
+  .celebration-spark {
+    animation: none;
+    opacity: 1;
+    transform: rotate(var(--spark-angle)) translateX(min(14vw, 120px));
+  }
+}
+
+@keyframes celebration-fade-only {
+  0% { opacity: 0; }
+  20%, 70% { opacity: 1; }
+  100% { opacity: 0; }
+}

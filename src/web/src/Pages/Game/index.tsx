@@ -1,13 +1,14 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Level } from '../../Types/Level';
 import { DayOfWeek, WEEK_DAYS } from '../../Types/DayOfWeek';
-import { GameItem, TaskCompletion, isDayComplete } from '../../Types/Game';
+import { CelebrationKind, GameItem, TaskCompletion, getCelebration, getOpenStarPoints, isDayComplete } from '../../Types/Game';
 import { RewardType, REWARDS } from '../../Types/Reward';
 import api from '../../services/api';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { StarIcon } from '../../Components/icons';
 import { GameCell } from '../../Components/game/GameCell';
+import { Celebration } from '../../Components/game/Celebration';
 import ConfirmDialog from '../../Components/ui/ConfirmDialog';
 import './styles.css';
 
@@ -15,6 +16,19 @@ const REWARD_CLASS: Record<RewardType, string> = {
   [RewardType.MMs]: 'mms',
   [RewardType.Bibs]: 'bibs',
   [RewardType.Caramel]: 'caramel'
+};
+
+const EMPTY_COMPLETION_DAYS = {
+  monday: false,
+  tuesday: false,
+  wednesday: false,
+  thursday: false,
+  friday: false
+};
+
+const CELEBRATION_MESSAGES: Record<CelebrationKind, string> = {
+  win: 'You won the game!',
+  perfect: 'Perfect score! You completed every task!'
 };
 
 const Game: React.FC = () => {
@@ -29,6 +43,8 @@ const Game: React.FC = () => {
   const [resettingBalance, setResettingBalance] = useState(false);
   const [loadingCells, setLoadingCells] = useState<Set<string>>(new Set());
   const [loadingRewards, setLoadingRewards] = useState<Set<RewardType>>(new Set());
+  const [celebration, setCelebration] = useState<CelebrationKind | null>(null);
+  const openStarPointsRef = useRef(0);
 
   const loadGameData = useCallback(async () => {
     setLoading(true);
@@ -39,10 +55,11 @@ const Game: React.FC = () => {
         api.get('Game/state')
       ]);
 
-      setGames(activitiesRes.data);
-
       const state = stateRes.data;
-      setCompletions(state.completions || {});
+      const loadedCompletions: TaskCompletion = state.completions || {};
+      openStarPointsRef.current = getOpenStarPoints(activitiesRes.data, loadedCompletions);
+      setGames(activitiesRes.data);
+      setCompletions(loadedCompletions);
       setTotalPoints(state.totalPoints || 0);
       setBalance(state.balance || 0);
     } catch (err) {
@@ -57,6 +74,16 @@ const Game: React.FC = () => {
     loadGameData();
   }, [loadGameData]);
 
+  useEffect(() => {
+    const openStarPoints = getOpenStarPoints(games, completions);
+    const kind = getCelebration(openStarPointsRef.current, openStarPoints);
+    openStarPointsRef.current = openStarPoints;
+    if (kind) {
+      toast.success(CELEBRATION_MESSAGES[kind]);
+      setCelebration(kind);
+    }
+  }, [games, completions]);
+
   const handleDayToggle = async (index: number, day: DayOfWeek) => {
     const game = games[index];
     const cellKey = `${game.id}-${day}`;
@@ -69,20 +96,9 @@ const Game: React.FC = () => {
         day: day
       });
 
-      const gameCompletions = completions[game.id] || {
-        monday: false,
-        tuesday: false,
-        wednesday: false,
-        thursday: false,
-        friday: false
-      };
-
       setCompletions(prev => ({
         ...prev,
-        [game.id]: {
-          ...gameCompletions,
-          [day]: !gameCompletions[day]
-        }
+        [game.id]: { ...(prev[game.id] ?? EMPTY_COMPLETION_DAYS), [day]: response.data.completed }
       }));
       setTotalPoints(response.data.totalPoints);
       setBalance(response.data.balance);
@@ -199,6 +215,7 @@ const Game: React.FC = () => {
   return (
     <div className="game-container">
       <ToastContainer />
+      {celebration && <Celebration key={celebration} kind={celebration} onEnd={() => setCelebration(null)} />}
       <ConfirmDialog
         isOpen={showResetConfirm}
         message="Are you sure you want to reset all games? This action cannot be undone."

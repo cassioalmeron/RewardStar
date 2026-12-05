@@ -45,6 +45,7 @@ const SEED_USERS = [
 export interface MockApiOptions {
   admin?: boolean;
   signedIn?: boolean;
+  completions?: Record<number, Record<string, boolean>>;
 }
 
 const json = (route: Route, body: unknown, status = 200) =>
@@ -55,10 +56,10 @@ const json = (route: Route, body: unknown, status = 200) =>
     body: JSON.stringify(body),
   });
 
-export async function mockApi(page: Page, { admin = false, signedIn = true }: MockApiOptions = {}) {
+export async function mockApi(page: Page, { admin = false, signedIn = true, completions: seededCompletions = {} }: MockApiOptions = {}) {
   let activities = SEED_ACTIVITIES.map(activity => ({ ...activity }));
-  let completions: Record<number, Record<string, boolean>> = {};
-  let totalPoints = 0;
+  let completions = seededCompletions;
+  let totalPoints = Object.values(seededCompletions).flatMap(days => Object.values(days)).filter(Boolean).length;
   let balance = SEED_BALANCE;
 
   if (signedIn) {
@@ -99,7 +100,7 @@ export async function mockApi(page: Page, { admin = false, signedIn = true }: Mo
       completions = { ...completions, [activityId]: { ...current, [day]: done } };
       totalPoints += done ? 1 : -1;
       balance += done ? 1 : -1;
-      return json(route, { totalPoints, balance });
+      return json(route, { completed: done, totalPoints, balance });
     }
     if (method === 'POST' && path === '/Game/claim') {
       const { rewardType } = request.postDataJSON() as { rewardType: number };
