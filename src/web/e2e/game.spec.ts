@@ -50,6 +50,11 @@ for (const { viewport, tag } of phoneCases) {
       await expect(firstCell.locator('svg')).toBeVisible();
     });
 
+    test('the Reset Balance button sits next to the balance and is at least 40x40', async ({ page }) => {
+      const button = page.locator('.rewards-section .balance-display').getByRole('button', { name: 'Reset Balance' });
+      await expectMinSize(button, 40, 40);
+    });
+
     test('the three reward buttons share the same top', async ({ page }) => {
       const buttons = page.locator('.reward-button');
       await expect(buttons).toHaveCount(3);

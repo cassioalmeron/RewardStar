@@ -59,7 +59,7 @@ export async function mockApi(page: Page, { admin = false, signedIn = true }: Mo
   let activities = SEED_ACTIVITIES.map(activity => ({ ...activity }));
   let completions: Record<number, Record<string, boolean>> = {};
   let totalPoints = 0;
-  let spent = 0;
+  let balance = SEED_BALANCE;
 
   if (signedIn) {
     await page.addInitScript(() => window.localStorage.setItem('auth_token', 'e2e-fake-token'));
@@ -90,7 +90,7 @@ export async function mockApi(page: Page, { admin = false, signedIn = true }: Mo
 
     if (method === 'GET' && path === '/Game') return json(route, activities.filter(activity => activity.active));
     if (method === 'GET' && path === '/Game/state') {
-      return json(route, { completions, totalPoints, balance: SEED_BALANCE + totalPoints - spent });
+      return json(route, { completions, totalPoints, balance });
     }
     if (method === 'POST' && path === '/Game/toggle') {
       const { activityId, day } = request.postDataJSON() as { activityId: number; day: string };
@@ -98,18 +98,23 @@ export async function mockApi(page: Page, { admin = false, signedIn = true }: Mo
       const done = !current[day];
       completions = { ...completions, [activityId]: { ...current, [day]: done } };
       totalPoints += done ? 1 : -1;
-      return json(route, { totalPoints, balance: SEED_BALANCE + totalPoints - spent });
+      balance += done ? 1 : -1;
+      return json(route, { totalPoints, balance });
     }
     if (method === 'POST' && path === '/Game/claim') {
       const { rewardType } = request.postDataJSON() as { rewardType: number };
-      spent += REWARD_COSTS[rewardType] ?? 0;
-      return json(route, { balance: SEED_BALANCE + totalPoints - spent });
+      balance -= REWARD_COSTS[rewardType] ?? 0;
+      return json(route, { balance });
     }
     if (method === 'POST' && path === '/Game/reset') {
       completions = {};
       totalPoints = 0;
-      spent = 0;
       return json(route, {});
+    }
+
+    if (method === 'POST' && path === '/Game/reset-balance') {
+      balance = 0;
+      return json(route, { balance });
     }
 
     if (method === 'GET' && path === '/Activities') return json(route, activities);

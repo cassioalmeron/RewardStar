@@ -351,7 +351,6 @@ public class GameController : ControllerBase
             {
                 _context.Entry(gameState).State = EntityState.Modified;
                 gameState.TotalPoints = 0;
-                gameState.Balance = 0;
             }
 
             await _context.SaveChangesAsync();
@@ -369,6 +368,46 @@ public class GameController : ControllerBase
         {
             _logger.LogError(ex, "Error resetting game");
             return StatusCode(500, new { message = "An error occurred while resetting the game" });
+        }
+    }
+
+    // POST: api/Game/reset-balance
+    [HttpPost("reset-balance")]
+    public async Task<ActionResult<ResetBalanceResponseDto>> ResetBalance()
+    {
+        try
+        {
+            var userId = GetCurrentUserId();
+
+            if (User.IsAdmin())
+                return StatusCode(403, new { message = "Admin users cannot access the game" });
+
+            var gameState = await _context.GameStates
+                .FirstOrDefaultAsync(gs => gs.UserId == userId);
+
+            if (gameState != null)
+            {
+                var previousBalance = gameState.Balance;
+
+                _context.Entry(gameState).State = EntityState.Modified;
+                gameState.Balance = 0;
+
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation("User {UserId} reset their balance from {PreviousBalance}", userId, previousBalance);
+            }
+
+            return Ok(new ResetBalanceResponseDto { Balance = 0 });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            _logger.LogWarning(ex, "Unauthorized access attempt");
+            return Unauthorized(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error resetting balance");
+            return StatusCode(500, new { message = "An error occurred while resetting the balance" });
         }
     }
 }

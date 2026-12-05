@@ -415,7 +415,7 @@ public class GameControllerTests
     // ==================== Reset Tests ====================
 
     [TestMethod]
-    public async Task Reset_WithExistingProgress_ClearsCompletionsAndResetsPointsBalance()
+    public async Task GameControllerTests_Reset_clears_the_stars_and_total_points_and_keeps_the_balance()
     {
         // Arrange
         using var context = CreateTestDbContext();
@@ -433,18 +433,101 @@ public class GameControllerTests
         var okResult = result as OkObjectResult;
         Assert.IsNotNull(okResult);
 
-        // Verify completions are deleted
         var completions = await context.GameCompletions
             .Where(gc => gc.UserId == TEST_USER_ID)
             .ToListAsync();
         Assert.AreEqual(0, completions.Count);
 
-        // Verify game state is reset
         var gameState = await context.GameStates
             .FirstOrDefaultAsync(gs => gs.UserId == TEST_USER_ID);
         Assert.IsNotNull(gameState);
         Assert.AreEqual(0, gameState.TotalPoints);
-        Assert.AreEqual(0, gameState.Balance);
+        Assert.AreEqual(4, gameState.Balance);
+    }
+
+    [TestMethod]
+    public async Task GameControllerTests_Points_earned_after_a_reset_add_to_the_kept_balance()
+    {
+        // Arrange
+        using var context = CreateTestDbContext();
+        var activity = await SeedActivityAsync(context, Level.Hard);
+        await SeedGameStateAsync(context, totalPoints: 4, balance: 4);
+        var controller = CreateController(context);
+
+        // Act
+        await controller.Reset();
+        DetachAll(context);
+        var result = await controller.Toggle(new ToggleCompletionRequestDto
+        {
+            ActivityId = activity.Id,
+            Day = "monday"
+        });
+
+        // Assert
+        var okResult = result.Result as OkObjectResult;
+        Assert.IsNotNull(okResult);
+
+        var response = okResult.Value as ToggleCompletionResponseDto;
+        Assert.IsNotNull(response);
+        Assert.AreEqual(3, response.TotalPoints);
+        Assert.AreEqual(7, response.Balance);
+    }
+
+    [TestMethod]
+    public async Task GameControllerTests_After_a_reset_a_reward_can_be_claimed_with_the_kept_balance()
+    {
+        // Arrange
+        using var context = CreateTestDbContext();
+        await SeedGameStateAsync(context, totalPoints: 6, balance: 6);
+        var controller = CreateController(context);
+
+        // Act
+        await controller.Reset();
+        DetachAll(context);
+        var result = await controller.ClaimReward(new ClaimRewardRequestDto
+        {
+            RewardType = (int)RewardType.Caramel
+        });
+
+        // Assert
+        var okResult = result.Result as OkObjectResult;
+        Assert.IsNotNull(okResult);
+
+        var response = okResult.Value as ClaimRewardResponseDto;
+        Assert.IsNotNull(response);
+        Assert.AreEqual(0, response.Balance);
+
+        var claims = await context.RewardClaims
+            .Where(rc => rc.UserId == TEST_USER_ID)
+            .ToListAsync();
+        Assert.AreEqual(1, claims.Count);
+        Assert.AreEqual(6, claims[0].PointsCost);
+    }
+
+    [TestMethod]
+    public async Task GameControllerTests_After_a_reset_the_state_returns_the_kept_balance()
+    {
+        // Arrange
+        using var context = CreateTestDbContext();
+        var activity = await SeedActivityAsync(context, Level.Medium);
+        await SeedGameStateAsync(context, totalPoints: 4, balance: 4);
+        await SeedCompletionAsync(context, activity.Id, GameDayOfWeek.Monday);
+        var controller = CreateController(context);
+
+        // Act
+        await controller.Reset();
+        DetachAll(context);
+        var result = await controller.GetState();
+
+        // Assert
+        var okResult = result.Result as OkObjectResult;
+        Assert.IsNotNull(okResult);
+
+        var state = okResult.Value as GameStateDto;
+        Assert.IsNotNull(state);
+        Assert.AreEqual(0, state.Completions.Count);
+        Assert.AreEqual(0, state.TotalPoints);
+        Assert.AreEqual(4, state.Balance);
     }
 
     [TestMethod]
@@ -460,5 +543,93 @@ public class GameControllerTests
         // Assert
         var okResult = result as OkObjectResult;
         Assert.IsNotNull(okResult);
+    }
+
+    // ==================== ResetBalance Tests ====================
+
+    [TestMethod]
+    public async Task GameControllerTests_ResetBalance_sets_the_balance_to_zero_and_keeps_the_stars_and_total_points()
+    {
+        // Arrange
+        using var context = CreateTestDbContext();
+        var activity = await SeedActivityAsync(context, Level.Medium);
+        await SeedGameStateAsync(context, totalPoints: 8, balance: 5);
+        await SeedCompletionAsync(context, activity.Id, GameDayOfWeek.Monday);
+        await SeedCompletionAsync(context, activity.Id, GameDayOfWeek.Tuesday);
+        var controller = CreateController(context);
+
+        // Act
+        var result = await controller.ResetBalance();
+
+        // Assert
+        var okResult = result.Result as OkObjectResult;
+        Assert.IsNotNull(okResult);
+
+        var response = okResult.Value as ResetBalanceResponseDto;
+        Assert.IsNotNull(response);
+        Assert.AreEqual(0, response.Balance);
+
+        var gameState = await context.GameStates
+            .FirstOrDefaultAsync(gs => gs.UserId == TEST_USER_ID);
+        Assert.IsNotNull(gameState);
+        Assert.AreEqual(0, gameState.Balance);
+        Assert.AreEqual(8, gameState.TotalPoints);
+
+        var completions = await context.GameCompletions
+            .Where(gc => gc.UserId == TEST_USER_ID)
+            .ToListAsync();
+        Assert.AreEqual(2, completions.Count);
+    }
+
+    [TestMethod]
+    public async Task GameControllerTests_Points_earned_after_a_balance_reset_add_from_zero()
+    {
+        // Arrange
+        using var context = CreateTestDbContext();
+        var activity = await SeedActivityAsync(context, Level.Easy);
+        await SeedGameStateAsync(context, totalPoints: 8, balance: 5);
+        var controller = CreateController(context);
+
+        // Act
+        await controller.ResetBalance();
+        DetachAll(context);
+        var stateResult = await controller.GetState();
+        DetachAll(context);
+        var toggleResult = await controller.Toggle(new ToggleCompletionRequestDto
+        {
+            ActivityId = activity.Id,
+            Day = "monday"
+        });
+
+        // Assert
+        var state = (stateResult.Result as OkObjectResult)?.Value as GameStateDto;
+        Assert.IsNotNull(state);
+        Assert.AreEqual(0, state.Balance);
+
+        var response = (toggleResult.Result as OkObjectResult)?.Value as ToggleCompletionResponseDto;
+        Assert.IsNotNull(response);
+        Assert.AreEqual(1, response.Balance);
+        Assert.AreEqual(9, response.TotalPoints);
+    }
+
+    [TestMethod]
+    public async Task GameControllerTests_ResetBalance_without_game_state_returns_zero()
+    {
+        // Arrange
+        using var context = CreateTestDbContext();
+        var controller = CreateController(context);
+
+        // Act
+        var result = await controller.ResetBalance();
+
+        // Assert
+        var okResult = result.Result as OkObjectResult;
+        Assert.IsNotNull(okResult);
+
+        var response = okResult.Value as ResetBalanceResponseDto;
+        Assert.IsNotNull(response);
+        Assert.AreEqual(0, response.Balance);
+
+        Assert.AreEqual(0, await context.GameStates.CountAsync(gs => gs.UserId == TEST_USER_ID));
     }
 }

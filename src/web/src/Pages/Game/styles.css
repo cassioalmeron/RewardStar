@@ -283,7 +283,11 @@
 }
 
 .balance-display {
-  text-align: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 16px;
   margin-bottom: 30px;
 }
 
@@ -379,6 +383,10 @@
 }
 
 @media (max-width: 640px) {
+  .reset-balance-button {
+    min-height: 40px;
+  }
+
   .game-container {
     padding-left: var(--page-gutter);
     padding-right: var(--page-gutter);

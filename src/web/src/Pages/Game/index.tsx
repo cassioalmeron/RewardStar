@@ -25,6 +25,8 @@ const Game: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [showResetBalanceConfirm, setShowResetBalanceConfirm] = useState(false);
+  const [resettingBalance, setResettingBalance] = useState(false);
   const [loadingCells, setLoadingCells] = useState<Set<string>>(new Set());
   const [loadingRewards, setLoadingRewards] = useState<Set<RewardType>>(new Set());
 
@@ -115,6 +117,20 @@ const Game: React.FC = () => {
     }
   };
 
+  const confirmResetBalance = async () => {
+    setShowResetBalanceConfirm(false);
+    setResettingBalance(true);
+    try {
+      const response = await api.post('Game/reset-balance');
+      setBalance(response.data.balance);
+      toast.success('Balance reset successfully!');
+    } catch {
+      toast.error('Error resetting balance. Please try again.');
+    } finally {
+      setResettingBalance(false);
+    }
+  };
+
   const getDifficultyClass = (level: Level): string => {
     switch (level) {
       case Level.Easy:
@@ -190,6 +206,13 @@ const Game: React.FC = () => {
         onConfirm={confirmReset}
         onCancel={() => setShowResetConfirm(false)}
       />
+      <ConfirmDialog
+        isOpen={showResetBalanceConfirm}
+        message="Are you sure you want to reset your balance to 0? Your stars and Total Points stay as they are. This action cannot be undone."
+        confirmLabel="Reset"
+        onConfirm={confirmResetBalance}
+        onCancel={() => setShowResetBalanceConfirm(false)}
+      />
       <h1>Week Game</h1>
       <div className="game-content">
         <div className="button-container">
@@ -262,6 +285,13 @@ const Game: React.FC = () => {
             <div className="balance-text">
               Available Balance: <span className="balance-value">{balance}</span> points
             </div>
+            <button
+              onClick={() => setShowResetBalanceConfirm(true)}
+              className="reset-button reset-balance-button"
+              disabled={resettingBalance || balance === 0}
+            >
+              Reset Balance
+            </button>
           </div>
 
           {/* Reward Claim Buttons */}

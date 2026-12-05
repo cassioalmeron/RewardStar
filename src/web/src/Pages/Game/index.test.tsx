@@ -1,6 +1,8 @@
 import '@testing-library/jest-dom';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import Game from './index';
+import api from '../../services/api';
 
 jest.mock('../../services/api', () => ({
   __esModule: true,
@@ -21,10 +23,10 @@ jest.mock('../../services/api', () => ({
                   friday: true,
                 },
               ]
-            : { completions: {}, totalPoints: 0, balance: 0 },
+            : { completions: {}, totalPoints: 0, balance: 5 },
       }),
     ),
-    post: jest.fn(),
+    post: jest.fn(() => Promise.resolve({ data: { balance: 0 } })),
   },
 }));
 
@@ -47,6 +49,35 @@ describe('Game page', () => {
     expect(dayHeaders).toHaveLength(5);
     ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].forEach((short, position) => {
       expect(within(dayHeaders[position]).getByText(short)).toBeInTheDocument();
+    });
+  });
+
+  describe('Reset Balance', () => {
+    const balanceValue = () => document.querySelector('.balance-value');
+
+    beforeEach(() => {
+      jest.mocked(api.post).mockClear();
+    });
+
+    it('sends nothing and keeps the balance when the confirmation is cancelled', async () => {
+      render(<Game />);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Reset Balance' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+      expect(api.post).not.toHaveBeenCalledWith('Game/reset-balance');
+      expect(balanceValue()).toHaveTextContent('5');
+    });
+
+    it('posts to Game/reset-balance and shows 0 when the confirmation is accepted', async () => {
+      render(<Game />);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Reset Balance' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+
+      await waitFor(() => expect(balanceValue()).toHaveTextContent('0'));
+      expect(api.post).toHaveBeenCalledTimes(1);
+      expect(api.post).toHaveBeenCalledWith('Game/reset-balance');
     });
   });
 });

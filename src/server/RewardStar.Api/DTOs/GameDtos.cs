@@ -65,3 +65,8 @@ public class ClaimRewardResponseDto : DtoBase
     public int RewardType { get; set; }
     public int PointsCost { get; set; }
 }
+
+public class ResetBalanceResponseDto : DtoBase
+{
+    public int Balance { get; set; }
+}
