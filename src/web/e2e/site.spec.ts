@@ -39,6 +39,14 @@ test.describe('@site signed-out routing at 1280x800', () => {
     await expect(page.locator('.login-container')).toBeVisible();
   });
 
+  test('a signed-in user opening the login form ends on Home', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/#/login');
+    await expect(page).toHaveURL(/#\/$/);
+    await expect(page.locator('.home')).toBeVisible();
+    await expect(page.locator('.login-container')).toHaveCount(0);
+  });
+
   test('Logout from the sidebar ends on the Site', async ({ page }) => {
     await mockApi(page);
     await page.goto('/#/');
