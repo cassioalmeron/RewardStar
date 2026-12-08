@@ -47,6 +47,10 @@ export function getOpenStarPoints(items: GameItem[], completions: TaskCompletion
   }, 0);
 }
 
+export function isGameWon(items: GameItem[], completions: TaskCompletion): boolean {
+  return getOpenStarPoints(items, completions) <= WIN_OPEN_STAR_POINTS;
+}
+
 export function getCelebration(openPointsBefore: number, openPointsAfter: number): CelebrationKind | null {
   if (openPointsBefore > 0 && openPointsAfter === 0) return 'perfect';
   if (openPointsBefore > WIN_OPEN_STAR_POINTS && openPointsAfter > 0 && openPointsAfter <= WIN_OPEN_STAR_POINTS) {

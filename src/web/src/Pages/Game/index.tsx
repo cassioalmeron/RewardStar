@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Level } from '../../Types/Level';
-import { DayOfWeek, WEEK_DAYS } from '../../Types/DayOfWeek';
-import { CelebrationKind, GameItem, TaskCompletion, getCelebration, getOpenStarPoints, isDayComplete } from '../../Types/Game';
+import { Level, LEVEL_POINTS } from '../../Types/Level';
+import { DayOfWeek, WEEK_DAYS, isPastDay } from '../../Types/DayOfWeek';
+import { CelebrationKind, GameItem, TaskCompletion, getCelebration, getOpenStarPoints, isDayComplete, isGameWon } from '../../Types/Game';
 import { RewardType, REWARDS } from '../../Types/Reward';
 import api from '../../services/api';
 import { toast, ToastContainer } from 'react-toastify';
@@ -44,6 +44,8 @@ const Game: React.FC = () => {
   const [loadingCells, setLoadingCells] = useState<Set<string>>(new Set());
   const [loadingRewards, setLoadingRewards] = useState<Set<RewardType>>(new Set());
   const [celebration, setCelebration] = useState<CelebrationKind | null>(null);
+  const [pendingMark, setPendingMark] = useState<{ index: number; day: DayOfWeek } | null>(null);
+  const [pendingUnmark, setPendingUnmark] = useState<{ index: number; day: DayOfWeek } | null>(null);
   const openStarPointsRef = useRef(0);
 
   const loadGameData = useCallback(async () => {
@@ -84,7 +86,7 @@ const Game: React.FC = () => {
     }
   }, [games, completions]);
 
-  const handleDayToggle = async (index: number, day: DayOfWeek) => {
+  const saveDayMark = async (index: number, day: DayOfWeek) => {
     const game = games[index];
     const cellKey = `${game.id}-${day}`;
 
@@ -111,6 +113,34 @@ const Game: React.FC = () => {
         return next;
       });
     }
+  };
+
+  const handleDayToggle = (index: number, day: DayOfWeek) => {
+    if (isPastDay(day, new Date())) {
+      setPendingMark({ index, day });
+      return;
+    }
+    saveDayMark(index, day);
+  };
+
+  const confirmPendingMark = () => {
+    if (!pendingMark) return;
+    setPendingMark(null);
+    saveDayMark(pendingMark.index, pendingMark.day);
+  };
+
+  const handleUnmark = (index: number, day: DayOfWeek) => {
+    if (isGameWon(games, completions)) {
+      toast.info('You already won this game, so stars can no longer be unmarked.');
+      return;
+    }
+    setPendingUnmark({ index, day });
+  };
+
+  const confirmPendingUnmark = () => {
+    if (!pendingUnmark) return;
+    setPendingUnmark(null);
+    saveDayMark(pendingUnmark.index, pendingUnmark.day);
   };
 
   const handleReset = () => {
@@ -212,6 +242,18 @@ const Game: React.FC = () => {
     );
   }
 
+  const pendingDayLabel = WEEK_DAYS.find(({ key }) => key === pendingMark?.day)?.label;
+  const pendingMarkMessage = pendingMark
+    ? `${pendingDayLabel} has already passed. Mark "${games[pendingMark.index].description}" done on ${pendingDayLabel}?`
+    : '';
+
+  const unmarkedGame = pendingUnmark ? games[pendingUnmark.index] : null;
+  const unmarkPoints = unmarkedGame ? LEVEL_POINTS[unmarkedGame.level] : 0;
+  const unmarkDayLabel = WEEK_DAYS.find(({ key }) => key === pendingUnmark?.day)?.label;
+  const pendingUnmarkMessage = unmarkedGame
+    ? `Unmark "${unmarkedGame.description}" on ${unmarkDayLabel}? ${unmarkPoints} ${unmarkPoints === 1 ? 'point comes' : 'points come'} off Total Points and the balance.`
+    : '';
+
   return (
     <div className="game-container">
       <ToastContainer />
@@ -229,6 +271,20 @@ const Game: React.FC = () => {
         confirmLabel="Reset"
         onConfirm={confirmResetBalance}
         onCancel={() => setShowResetBalanceConfirm(false)}
+      />
+      <ConfirmDialog
+        isOpen={pendingMark !== null}
+        message={pendingMarkMessage}
+        confirmLabel="Mark done"
+        onConfirm={confirmPendingMark}
+        onCancel={() => setPendingMark(null)}
+      />
+      <ConfirmDialog
+        isOpen={pendingUnmark !== null}
+        message={pendingUnmarkMessage}
+        confirmLabel="Unmark"
+        onConfirm={confirmPendingUnmark}
+        onCancel={() => setPendingUnmark(null)}
       />
       <h1>Week Game</h1>
       <div className="game-content">
@@ -274,6 +330,7 @@ const Game: React.FC = () => {
                         dayLabel={label}
                         index={index}
                         onToggle={handleDayToggle}
+                        onUnmark={handleUnmark}
                         isCompleted={isTaskCompleted(game.id, key)}
                         isLoading={loadingCells.has(`${game.id}-${key}`)}
                       />

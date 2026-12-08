@@ -1,4 +1,4 @@
-import { GameItem, TaskCompletion, getCelebration, getOpenStarPoints } from './Game';
+import { GameItem, TaskCompletion, getCelebration, getOpenStarPoints, isGameWon } from './Game';
 import { Level } from './Level';
 
 const buildItem = (overrides: Partial<GameItem>): GameItem => ({
@@ -44,6 +44,47 @@ describe('getOpenStarPoints', () => {
       1: { monday: true, tuesday: true, wednesday: true, thursday: true, friday: true },
     };
     expect(getOpenStarPoints([buildItem({})], completions)).toBe(0);
+  });
+});
+
+describe('isGameWon', () => {
+  const hardTask = (daysOn: number): GameItem =>
+    buildItem({
+      level: Level.Hard,
+      tuesday: daysOn > 1,
+      wednesday: daysOn > 2,
+      thursday: daysOn > 3,
+      friday: daysOn > 4,
+    });
+  const done = (count: number) => ({
+    1: {
+      monday: count > 0,
+      tuesday: count > 1,
+      wednesday: count > 2,
+      thursday: count > 3,
+      friday: count > 4,
+    },
+  });
+
+  it('is false with 7 open points', () => {
+    const easyMondayOnly = buildItem({ id: 2, tuesday: false, wednesday: false, thursday: false, friday: false });
+    expect(isGameWon([hardTask(2), easyMondayOnly], {})).toBe(false);
+  });
+
+  it('is true with 6 open points', () => {
+    expect(isGameWon([hardTask(5)], done(3))).toBe(true);
+  });
+
+  it('is false with 9 open points', () => {
+    expect(isGameWon([hardTask(5)], done(2))).toBe(false);
+  });
+
+  it('is true with 0 open points', () => {
+    expect(isGameWon([hardTask(5)], done(5))).toBe(true);
+  });
+
+  it('is true on a board worth 4 points with nothing done', () => {
+    expect(isGameWon([buildItem({ wednesday: false })], {})).toBe(true);
   });
 });
 

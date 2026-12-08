@@ -13,6 +13,20 @@
   transition: var(--transition-fast);
 }
 
+.game-done-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
 .disabled-text {
   color: var(--text-muted);
   font-weight: 600;
@@ -20,6 +34,10 @@
 }
 
 @media (hover: hover) {
+  .game-done-button:hover {
+    transform: scale(1.1);
+  }
+
   .game-button:hover:not(:disabled) {
     background: var(--glass-bg-medium);
     color: var(--text-secondary);

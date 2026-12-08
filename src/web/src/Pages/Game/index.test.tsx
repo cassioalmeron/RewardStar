@@ -32,7 +32,37 @@ jest.mock('../../services/api', () => ({
   },
 }));
 
+const MONDAY = new Date(2026, 11, 7, 12);
+const WEDNESDAY = new Date(2026, 11, 9, 12);
+const SATURDAY = new Date(2026, 11, 12, 12);
+
+const pinDate = (date: Date) => {
+  jest.useFakeTimers({
+    doNotFake: [
+      'nextTick',
+      'setImmediate',
+      'clearImmediate',
+      'setInterval',
+      'clearInterval',
+      'setTimeout',
+      'clearTimeout',
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'requestIdleCallback',
+      'cancelIdleCallback',
+      'hrtime',
+      'performance',
+      'queueMicrotask',
+    ],
+  });
+  jest.setSystemTime(date);
+};
+
 describe('Game page', () => {
+  beforeEach(() => pinDate(MONDAY));
+
+  afterEach(() => jest.useRealTimers());
+
   it('renders a star button per open day and an X for the day that is off', async () => {
     render(<Game />);
 
@@ -265,6 +295,227 @@ describe('Game page', () => {
       fireEvent.animationEnd(overlay);
 
       expect(document.querySelector('.celebration')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('marks on past days', () => {
+    const POST_TOGGLE = 'Game/toggle';
+    const dialogText = (day: string) => `${day} has already passed. Mark "Read 20 pages" done on ${day}?`;
+    const toggleCalls = () => jest.mocked(api.post).mock.calls.filter(([url]) => url === POST_TOGGLE);
+    const defaultPost = jest.mocked(api.post).getMockImplementation();
+
+    beforeEach(() => {
+      pinDate(WEDNESDAY);
+      jest.mocked(api.post).mockClear();
+      jest.mocked(api.post).mockImplementation(((url: string) =>
+        Promise.resolve({
+          data: url === POST_TOGGLE ? { completed: true, totalPoints: 1, balance: 1 } : {},
+        })) as typeof api.post);
+    });
+
+    afterEach(() => {
+      jest.mocked(api.post).mockImplementation(defaultPost!);
+    });
+
+    it('asks before saving a mark on a day that has passed', async () => {
+      render(<Game />);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Mark Read 20 pages done on Monday' }));
+
+      expect(screen.getByText(dialogText('Monday'))).toBeInTheDocument();
+      expect(toggleCalls()).toHaveLength(0);
+    });
+
+    it('sends nothing and keeps the star open when Cancel is chosen', async () => {
+      render(<Game />);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Mark Read 20 pages done on Monday' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+      expect(screen.queryByText(dialogText('Monday'))).not.toBeInTheDocument();
+      expect(toggleCalls()).toHaveLength(0);
+      expect(screen.getByRole('button', { name: 'Mark Read 20 pages done on Monday' })).toBeInTheDocument();
+    });
+
+    it('saves the mark when Mark done is chosen', async () => {
+      render(<Game />);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Mark Read 20 pages done on Monday' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Mark done' }));
+
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: 'Mark Read 20 pages done on Monday' })).not.toBeInTheDocument(),
+      );
+      expect(api.post).toHaveBeenCalledWith(POST_TOGGLE, { activityId: 1, day: 'monday' });
+      expect(toggleCalls()).toHaveLength(1);
+    });
+
+    it('asks again for the next past day after one was confirmed', async () => {
+      render(<Game />);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Mark Read 20 pages done on Monday' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Mark done' }));
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: 'Mark Read 20 pages done on Monday' })).not.toBeInTheDocument(),
+      );
+
+      await userEvent.click(screen.getByRole('button', { name: 'Mark Read 20 pages done on Tuesday' }));
+
+      expect(screen.getByText(dialogText('Tuesday'))).toBeInTheDocument();
+      expect(toggleCalls()).toHaveLength(1);
+    });
+
+    it('saves a mark on a later day without asking', async () => {
+      render(<Game />);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Mark Read 20 pages done on Thursday' }));
+
+      await waitFor(() =>
+        expect(api.post).toHaveBeenCalledWith(POST_TOGGLE, { activityId: 1, day: 'thursday' }),
+      );
+      expect(screen.queryByText(/has already passed/)).not.toBeInTheDocument();
+    });
+
+    it('asks for Friday on a Saturday', async () => {
+      pinDate(SATURDAY);
+      render(<Game />);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Mark Read 20 pages done on Friday' }));
+
+      expect(screen.getByText(dialogText('Friday'))).toBeInTheDocument();
+      expect(toggleCalls()).toHaveLength(0);
+    });
+  });
+
+  describe('unmarking a done star', () => {
+    const POST_TOGGLE = 'Game/toggle';
+    const WON_TOAST = 'You already won this game, so stars can no longer be unmarked.';
+    const FAILED_TOAST = 'Failed to save completion. Please try again.';
+    const UNMARK_DIALOG = 'Unmark "Practice piano" on Monday? 3 points come off Total Points and the balance.';
+    const defaultGet = jest.mocked(api.get).getMockImplementation();
+    const defaultPost = jest.mocked(api.post).getMockImplementation();
+    const toggleCalls = () => jest.mocked(api.post).mock.calls.filter(([url]) => url === POST_TOGGLE);
+    const unmarkButton = (day: string) => screen.getByRole('button', { name: `Unmark Practice piano on ${day}` });
+    const goldStars = () => document.querySelectorAll('.footer-row svg');
+
+    const pianoTask: GameItem = {
+      id: 1,
+      description: 'Practice piano',
+      level: Level.Hard,
+      monday: true,
+      tuesday: true,
+      wednesday: true,
+      thursday: true,
+      friday: true,
+    };
+
+    const doneDays = (count: number) => ({
+      monday: count > 0,
+      tuesday: count > 1,
+      wednesday: count > 2,
+      thursday: count > 3,
+      friday: count > 4,
+    });
+
+    const useBoard = (items: GameItem[], completions: TaskCompletion, toggleResponse: unknown = { completed: false, totalPoints: 0, balance: -3 }) => {
+      jest.mocked(api.get).mockImplementation(((url: string) =>
+        Promise.resolve({
+          data: url === 'Game' ? items : { completions, totalPoints: 3, balance: 0 },
+        })) as typeof api.get);
+      jest.mocked(api.post).mockClear();
+      jest.mocked(api.post).mockImplementation(((url: string) =>
+        url === POST_TOGGLE ? Promise.resolve({ data: toggleResponse }) : Promise.resolve({ data: {} })) as typeof api.post);
+    };
+
+    afterEach(() => {
+      jest.mocked(api.get).mockImplementation(defaultGet!);
+      jest.mocked(api.post).mockImplementation(defaultPost!);
+    });
+
+    it('asks which star comes off and for how many points, and sends nothing yet', async () => {
+      useBoard([pianoTask], { 1: doneDays(1) });
+      render(<Game />);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Unmark Practice piano on Monday' }));
+
+      expect(screen.getByText(UNMARK_DIALOG)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Unmark' })).toBeInTheDocument();
+      expect(toggleCalls()).toHaveLength(0);
+    });
+
+    it('sends nothing and keeps the star done when Cancel is chosen', async () => {
+      useBoard([pianoTask], { 1: doneDays(1) });
+      render(<Game />);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Unmark Practice piano on Monday' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+      expect(screen.queryByText(UNMARK_DIALOG)).not.toBeInTheDocument();
+      expect(toggleCalls()).toHaveLength(0);
+      expect(unmarkButton('Monday')).toBeInTheDocument();
+    });
+
+    it('posts the toggle, reopens the star, drops the gold star and shows the negative balance', async () => {
+      useBoard([pianoTask], { 1: doneDays(1) });
+      render(<Game />);
+
+      expect(await screen.findByRole('button', { name: 'Unmark Practice piano on Monday' })).toBeInTheDocument();
+      expect(goldStars()).toHaveLength(1);
+      await userEvent.click(unmarkButton('Monday'));
+      await userEvent.click(screen.getByRole('button', { name: 'Unmark' }));
+
+      expect(await screen.findByRole('button', { name: 'Mark Practice piano done on Monday' })).toBeInTheDocument();
+      expect(api.post).toHaveBeenCalledWith(POST_TOGGLE, { activityId: 1, day: 'monday' });
+      expect(toggleCalls()).toHaveLength(1);
+      expect(goldStars()).toHaveLength(0);
+      expect(document.querySelector('.balance-value')).toHaveTextContent('-3');
+    });
+
+    it('shows the save error and keeps the star done when the unmark fails', async () => {
+      useBoard([pianoTask], { 1: doneDays(1) });
+      jest.mocked(api.post).mockImplementation(() => Promise.reject(new Error('save failed')));
+      render(<Game />);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Unmark Practice piano on Monday' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Unmark' }));
+
+      expect(await screen.findByText(FAILED_TOAST)).toBeInTheDocument();
+      expect(unmarkButton('Monday')).toBeInTheDocument();
+    });
+
+    it('explains with a toast, with no dialog and no request, when 6 points or less are open', async () => {
+      useBoard([pianoTask], { 1: doneDays(3) });
+      render(<Game />);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Unmark Practice piano on Monday' }));
+
+      expect(await screen.findByText(WON_TOAST)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Unmark' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+      expect(toggleCalls()).toHaveLength(0);
+    });
+
+    it('explains with a toast on a board worth 4 points with Monday done', async () => {
+      const readTask: GameItem = { ...pianoTask, id: 1, description: 'Read 20 pages', level: Level.Easy, wednesday: false };
+      useBoard([readTask], { 1: doneDays(1) });
+      render(<Game />);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Unmark Read 20 pages on Monday' }));
+
+      expect(await screen.findByText(WON_TOAST)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Unmark' })).not.toBeInTheDocument();
+      expect(toggleCalls()).toHaveLength(0);
+    });
+
+    it('asks only the unmark question for a day that has passed', async () => {
+      pinDate(WEDNESDAY);
+      useBoard([pianoTask], { 1: doneDays(1) });
+      render(<Game />);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Unmark Practice piano on Monday' }));
+
+      expect(screen.getByText(UNMARK_DIALOG)).toBeInTheDocument();
+      expect(screen.queryByText(/has already passed/)).not.toBeInTheDocument();
     });
   });
 });
