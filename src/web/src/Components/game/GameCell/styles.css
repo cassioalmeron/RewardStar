@@ -13,6 +13,11 @@
   transition: var(--transition-fast);
 }
 
+.game-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .game-done-button {
   display: inline-flex;
   align-items: center;

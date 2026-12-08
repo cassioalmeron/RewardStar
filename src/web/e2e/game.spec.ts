@@ -5,7 +5,9 @@ import { VIEWPORTS, expectInsideViewport, expectMinSize, openPage, pageByName, v
 const game = pageByName('game');
 const OPEN_CELLS = 14; // 3 activities x 5 days, minus Wednesday of one activity
 const MONDAY = new Date(2026, 11, 7, 12);
+const TUESDAY = new Date(2026, 11, 8, 12);
 const WEDNESDAY = new Date(2026, 11, 9, 12);
+const FRIDAY = new Date(2026, 11, 11, 12);
 
 const phoneCases = [
   { viewport: VIEWPORTS.phone, tag: '' },
@@ -201,12 +203,56 @@ test.describe('@game past days at 1280x800', () => {
     await expect(mondayButton(page)).toHaveCount(0);
   });
 
-  test('tapping Thursday sends the toggle with no dialog', async ({ page }) => {
+  test('tapping Wednesday sends the toggle with no dialog', async ({ page }) => {
     const toggle = page.waitForRequest(isToggle);
-    await page.getByRole('button', { name: 'Mark Read 20 pages done on Thursday' }).click();
+    await page.getByRole('button', { name: 'Mark Read 20 pages done on Wednesday' }).click();
 
-    expect((await toggle).postDataJSON()).toEqual({ activityId: 1, day: 'thursday' });
+    expect((await toggle).postDataJSON()).toEqual({ activityId: 1, day: 'wednesday' });
     await expect(page.getByText(/has already passed/)).toHaveCount(0);
+  });
+});
+
+test.describe('@game upcoming days at 1280x800', () => {
+  test.use({ viewport: VIEWPORTS.desktop });
+
+  const isToggle = (request: Request) => request.method() === 'POST' && request.url().endsWith('/Game/toggle');
+  const markButton = (page: Page, day: string) => page.getByRole('button', { name: `Mark Read 20 pages done on ${day}` });
+
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(TUESDAY);
+  });
+
+  test('the Thursday and Friday stars are disabled and a click sends no toggle', async ({ page }) => {
+    await mockApi(page, game);
+    await openPage(page, game);
+    const toggles: Request[] = [];
+    page.on('request', request => isToggle(request) && toggles.push(request));
+
+    await expect(markButton(page, 'Thursday')).toBeDisabled();
+    await expect(markButton(page, 'Friday')).toBeDisabled();
+    await markButton(page, 'Thursday').click({ force: true });
+
+    await expect(page.getByText(/has already passed/)).toHaveCount(0);
+    expect(toggles).toHaveLength(0);
+  });
+
+  test('tapping Tuesday sends the toggle with no dialog', async ({ page }) => {
+    await mockApi(page, game);
+    await openPage(page, game);
+    const toggle = page.waitForRequest(isToggle);
+
+    await markButton(page, 'Tuesday').click();
+
+    expect((await toggle).postDataJSON()).toEqual({ activityId: 1, day: 'tuesday' });
+    await expect(page.getByText(/has already passed/)).toHaveCount(0);
+  });
+
+  test('a done star on Thursday has no Unmark button', async ({ page }) => {
+    await mockApi(page, { ...game, completions: { 1: { thursday: true } } });
+    await openPage(page, game);
+
+    await expect(markButton(page, 'Friday')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Unmark Read 20 pages on Thursday' })).toHaveCount(0);
   });
 });
 
@@ -262,6 +308,7 @@ test.describe('@game unmarking at 1280x800', () => {
   });
 
   test('tapping a done star shows the won toast and sends no toggle when 6 points or less are open', async ({ page }) => {
+    await page.clock.setFixedTime(FRIDAY);
     const allDays = { monday: true, tuesday: true, wednesday: true, thursday: true, friday: true };
     // Only Read Monday is open: 1 point.
     await mockApi(page, {

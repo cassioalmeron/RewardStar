@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Level, LEVEL_POINTS } from '../../Types/Level';
-import { DayOfWeek, WEEK_DAYS, isPastDay } from '../../Types/DayOfWeek';
+import { DayOfWeek, WEEK_DAYS, isPastDay, isUpcomingDay } from '../../Types/DayOfWeek';
 import { CelebrationKind, GameItem, TaskCompletion, getCelebration, getOpenStarPoints, isDayComplete, isGameWon } from '../../Types/Game';
 import { RewardType, REWARDS } from '../../Types/Reward';
 import api from '../../services/api';
@@ -31,6 +31,8 @@ const CELEBRATION_MESSAGES: Record<CelebrationKind, string> = {
   perfect: 'Perfect score! You completed every task!'
 };
 
+const TODAY_REFRESH_MS = 60_000;
+
 const Game: React.FC = () => {
   const [games, setGames] = useState<GameItem[]>([]);
   const [completions, setCompletions] = useState<TaskCompletion>({});
@@ -46,6 +48,7 @@ const Game: React.FC = () => {
   const [celebration, setCelebration] = useState<CelebrationKind | null>(null);
   const [pendingMark, setPendingMark] = useState<{ index: number; day: DayOfWeek } | null>(null);
   const [pendingUnmark, setPendingUnmark] = useState<{ index: number; day: DayOfWeek } | null>(null);
+  const [today, setToday] = useState(() => new Date());
   const openStarPointsRef = useRef(0);
 
   const loadGameData = useCallback(async () => {
@@ -85,6 +88,23 @@ const Game: React.FC = () => {
       setCelebration(kind);
     }
   }, [games, completions]);
+
+  useEffect(() => {
+    const refreshToday = () => {
+      const now = new Date();
+      setToday(previous => (previous.getDay() === now.getDay() ? previous : now));
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') refreshToday();
+    };
+
+    const intervalId = setInterval(refreshToday, TODAY_REFRESH_MS);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, []);
 
   const saveDayMark = async (index: number, day: DayOfWeek) => {
     const game = games[index];
@@ -322,20 +342,24 @@ const Game: React.FC = () => {
                   <td className={`game-select ${getDifficultyClass(game.level)}`}>
                     {game.description}
                   </td>
-                  {WEEK_DAYS.map(({ key, label }) => (
-                    <td key={key}>
-                      <GameCell
-                        game={game}
-                        day={key}
-                        dayLabel={label}
-                        index={index}
-                        onToggle={handleDayToggle}
-                        onUnmark={handleUnmark}
-                        isCompleted={isTaskCompleted(game.id, key)}
-                        isLoading={loadingCells.has(`${game.id}-${key}`)}
-                      />
-                    </td>
-                  ))}
+                  {WEEK_DAYS.map(({ key, label }) => {
+                    const upcoming = isUpcomingDay(key, today);
+                    return (
+                      <td key={key}>
+                        <GameCell
+                          game={game}
+                          day={key}
+                          dayLabel={label}
+                          index={index}
+                          onToggle={handleDayToggle}
+                          onUnmark={upcoming ? undefined : handleUnmark}
+                          isCompleted={isTaskCompleted(game.id, key)}
+                          isLoading={loadingCells.has(`${game.id}-${key}`)}
+                          isDisabled={upcoming}
+                        />
+                      </td>
+                    );
+                  })}
                 </tr>
               ))}
               <tr className="footer-row">

@@ -10,9 +10,17 @@ export const WEEK_DAYS: { key: DayOfWeek; label: string; shortLabel: string }[] 
 
 const SATURDAY_AND_SUNDAY_POSITION = WEEK_DAYS.length;
 
-export function isPastDay(day: DayOfWeek, today: Date): boolean {
-  const dayPosition = WEEK_DAYS.findIndex(({ key }) => key === day);
+const dayPositionOf = (day: DayOfWeek) => WEEK_DAYS.findIndex(({ key }) => key === day);
+
+function todayPositionOf(today: Date): number {
   const weekday = today.getDay();
-  const todayPosition = weekday >= 1 && weekday <= 5 ? weekday - 1 : SATURDAY_AND_SUNDAY_POSITION;
-  return dayPosition < todayPosition;
+  return weekday >= 1 && weekday <= 5 ? weekday - 1 : SATURDAY_AND_SUNDAY_POSITION;
+}
+
+export function isPastDay(day: DayOfWeek, today: Date): boolean {
+  return dayPositionOf(day) < todayPositionOf(today);
+}
+
+export function isUpcomingDay(day: DayOfWeek, today: Date): boolean {
+  return dayPositionOf(day) > todayPositionOf(today);
 }

@@ -13,9 +13,10 @@ interface GameCellProps {
   onUnmark?: (index: number, day: DayOfWeek) => void;
   isCompleted: boolean;
   isLoading: boolean;
+  isDisabled?: boolean;
 }
 
-export function GameCell({ game, day, dayLabel, index, onToggle, onUnmark, isCompleted, isLoading }: GameCellProps) {
+export function GameCell({ game, day, dayLabel, index, onToggle, onUnmark, isCompleted, isLoading, isDisabled = false }: GameCellProps) {
   if (game[day] === false) {
     return <span className="disabled-text">X</span>;
   }
@@ -56,6 +57,7 @@ export function GameCell({ game, day, dayLabel, index, onToggle, onUnmark, isCom
     <button
       onClick={() => onToggle(index, day)}
       className="game-button"
+      disabled={isDisabled}
       aria-label={`Mark ${game.description} done on ${dayLabel}`}
     >
       <StarIcon size={24} />

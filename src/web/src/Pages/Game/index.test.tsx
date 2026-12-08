@@ -33,7 +33,10 @@ jest.mock('../../services/api', () => ({
 }));
 
 const MONDAY = new Date(2026, 11, 7, 12);
+const TUESDAY = new Date(2026, 11, 8, 12);
 const WEDNESDAY = new Date(2026, 11, 9, 12);
+const THURSDAY = new Date(2026, 11, 10, 12);
+const FRIDAY = new Date(2026, 11, 11, 12);
 const SATURDAY = new Date(2026, 11, 12, 12);
 
 const pinDate = (date: Date) => {
@@ -85,6 +88,7 @@ describe('Game page', () => {
   });
 
   it('marking two days of the same task before either save returns keeps both stars', async () => {
+    pinDate(TUESDAY);
     const resolvers: Array<(value: unknown) => void> = [];
     jest.mocked(api.post)
       .mockImplementationOnce(() => new Promise(resolve => resolvers.push(resolve)))
@@ -92,6 +96,7 @@ describe('Game page', () => {
     render(<Game />);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Mark Read 20 pages done on Monday' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Mark done' }));
     await userEvent.click(screen.getByRole('button', { name: 'Mark Read 20 pages done on Tuesday' }));
     await waitFor(() => expect(resolvers).toHaveLength(2));
 
@@ -171,6 +176,7 @@ describe('Game page', () => {
 
     const mark = async (task: string, day: string) => {
       await userEvent.click(await screen.findByRole('button', { name: `Mark ${task} done on ${day}` }));
+      if (day !== 'Friday') await userEvent.click(await screen.findByRole('button', { name: 'Mark done' }));
       await waitFor(() =>
         expect(screen.queryByRole('button', { name: `Mark ${task} done on ${day}` })).not.toBeInTheDocument(),
       );
@@ -179,6 +185,8 @@ describe('Game page', () => {
     const markDays = async (count: number, firstDay = 0, task = 'Practice piano') => {
       for (const day of days.slice(firstDay, firstDay + count)) await mark(task, day);
     };
+
+    beforeEach(() => pinDate(FRIDAY));
 
     afterEach(() => {
       jest.mocked(api.get).mockImplementation(defaultGet!);
@@ -259,6 +267,7 @@ describe('Game page', () => {
       render(<Game />);
 
       await userEvent.click(await screen.findByRole('button', { name: 'Mark Practice piano done on Wednesday' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Mark done' }));
 
       expect(await screen.findByText('Failed to save completion. Please try again.')).toBeInTheDocument();
       expect(screen.queryByText(WIN_TEXT)).not.toBeInTheDocument();
@@ -365,7 +374,8 @@ describe('Game page', () => {
       expect(toggleCalls()).toHaveLength(1);
     });
 
-    it('saves a mark on a later day without asking', async () => {
+    it('saves a mark on today without asking', async () => {
+      pinDate(THURSDAY);
       render(<Game />);
 
       await userEvent.click(await screen.findByRole('button', { name: 'Mark Read 20 pages done on Thursday' }));
@@ -384,6 +394,89 @@ describe('Game page', () => {
 
       expect(screen.getByText(dialogText('Friday'))).toBeInTheDocument();
       expect(toggleCalls()).toHaveLength(0);
+    });
+  });
+
+  describe('upcoming days', () => {
+    const POST_TOGGLE = 'Game/toggle';
+    const defaultGet = jest.mocked(api.get).getMockImplementation();
+    const defaultPost = jest.mocked(api.post).getMockImplementation();
+    const toggleCalls = () => jest.mocked(api.post).mock.calls.filter(([url]) => url === POST_TOGGLE);
+    const markButton = (day: string) => screen.getByRole('button', { name: `Mark Read 20 pages done on ${day}` });
+
+    beforeEach(() => {
+      pinDate(TUESDAY);
+      jest.mocked(api.post).mockClear();
+      jest.mocked(api.post).mockImplementation(((url: string) =>
+        Promise.resolve({
+          data: url === POST_TOGGLE ? { completed: true, totalPoints: 1, balance: 1 } : {},
+        })) as typeof api.post);
+    });
+
+    afterEach(() => {
+      jest.mocked(api.get).mockImplementation(defaultGet!);
+      jest.mocked(api.post).mockImplementation(defaultPost!);
+    });
+
+    it('disables the open stars of Thursday and Friday and ignores a click on them', async () => {
+      render(<Game />);
+
+      await screen.findByRole('button', { name: 'Mark Read 20 pages done on Thursday' });
+      expect(markButton('Thursday')).toBeDisabled();
+      expect(markButton('Friday')).toBeDisabled();
+      expect(markButton('Tuesday')).toBeEnabled();
+
+      await userEvent.click(markButton('Thursday'));
+
+      expect(toggleCalls()).toHaveLength(0);
+      expect(screen.queryByText(/has already passed/)).not.toBeInTheDocument();
+    });
+
+    it('saves a mark on today without asking', async () => {
+      render(<Game />);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Mark Read 20 pages done on Tuesday' }));
+
+      await waitFor(() => expect(api.post).toHaveBeenCalledWith(POST_TOGGLE, { activityId: 1, day: 'tuesday' }));
+      expect(screen.queryByText(/has already passed/)).not.toBeInTheDocument();
+    });
+
+    it('locks a done star on an upcoming day and keeps the Unmark button of a past day', async () => {
+      const pianoTask: GameItem = {
+        id: 1,
+        description: 'Practice piano',
+        level: Level.Hard,
+        monday: true,
+        tuesday: true,
+        wednesday: true,
+        thursday: true,
+        friday: true,
+      };
+      jest.mocked(api.get).mockImplementation(((url: string) =>
+        Promise.resolve({
+          data:
+            url === 'Game'
+              ? [pianoTask]
+              : { completions: { 1: { monday: true, tuesday: false, wednesday: false, thursday: true, friday: false } }, totalPoints: 6, balance: 0 },
+        })) as typeof api.get);
+      render(<Game />);
+
+      expect(await screen.findByRole('button', { name: 'Unmark Practice piano on Monday' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Unmark Practice piano on Thursday' })).not.toBeInTheDocument();
+    });
+
+    it('enables the stars of the new day when the page becomes visible again', async () => {
+      render(<Game />);
+      await screen.findByRole('button', { name: 'Mark Read 20 pages done on Thursday' });
+      expect(markButton('Thursday')).toBeDisabled();
+
+      pinDate(THURSDAY);
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+
+      expect(markButton('Thursday')).toBeEnabled();
+      expect(markButton('Friday')).toBeDisabled();
     });
   });
 
